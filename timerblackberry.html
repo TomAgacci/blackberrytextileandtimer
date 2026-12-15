@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blackberry Zero-Circle Textile Timer</title>
+
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #101820;
+  --panel: #1b2935;
+  --border: #385065;
+  --text: #f1f5f9;
+  --green: #64e3a2;
+  --blue: #8acaff;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Arial, sans-serif;
+  line-height: 1.5;
+}
+
+header {
+  background: #203b31;
+  padding: 22px;
+  text-align: center;
+}
+
+h1 { color: var(--green); margin: 0; }
+h2 { color: var(--green); }
+h3 { color: var(--blue); }
+
+main {
+  max-width: 1100px;
+  margin: auto;
+  padding: 16px;
+}
+
+section {
+  background: var(--panel);
+  padding: 18px;
+  margin: 16px 0;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+
+.warning {
+  border-left: 5px solid #ffc36a;
+  padding: 12px;
+  background: #453625;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.card {
+  background: #12212d;
+  padding: 15px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+label {
+  display: block;
+  margin: 9px 0;
+}
+
+input, select, button {
+  font: inherit;
+  border-radius: 6px;
+}
+
+input, select {
+  background: #07131e;
+  color: white;
+  border: 1px solid #688299;
+  padding: 8px;
+  width: 100%;
+}
+
+button {
+  background: #267b57;
+  color: white;
+  border: 0;
+  padding: 10px 14px;
+  cursor: pointer;
+  margin: 4px;
+}
+
+button:hover { background: #329b70; }
+button:focus-visible, input:focus-visible,
+select:focus-visible {
+  outline: 3px solid #ffd26b;
+}
+
+button.secondary { background: #355b83; }
+button.danger { background: #9b4545; }
+
+.timer {
+  font-size: 2.5rem;
+  font-family: monospace;
+  color: var(--green);
+  text-align: center;
+  margin: 12px 0;
+}
+
+.value {
+  color: var(--green);
+  font-weight: bold;
+}
+
+.controls { text-align: center; }
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+th, td {
+  padding: 8px;
+  border: 1px solid var(--border);
+  text-align: center;
+}
+
+.scroll { overflow-x: auto; }
+
+small { color: #bdcbd6; }
+
+#status {
+  text-align: center;
+  color: var(--green);
+  min-height: 25px;
+}
+
+@media (prefers-color-scheme: light) {
+  /* Deliberately dark instrument-panel theme. */
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>BLACKBERRY ZERO-CIRCLE</h1>
+<p>Modular Salt, Moisture & Thermal Textile Experiment</p>
+<p>Peltii Heating / Cooling Reference Controller</p>
+</header>
+
+<main>
+
+<section class="warning">
+<strong>Experimental system:</strong>
+This webpage provides timing, calculations, and manual logging.
+It does not operate a heater, cooler, sensor, or safety cutoff.
+Salt treatments are experimental and may weaken plant fibers.
+Use independent temperature protection and keep saltwater
+away from electrical equipment.
+</section>
+
+<section>
+<h2>1. Processing Instructions</h2>
+
+<ol>
+<li>Collect blackberry stems and canes.</li>
+<li>Wear protective gloves and remove thorns.</li>
+<li>Split canes and remove the soft inner pith.</li>
+<li>Weigh comparable dry samples for each module.</li>
+<li>Set water, salt, temperature, moisture, and time increments.</li>
+<li>Prepare each salt solution separately.</li>
+<li>Place samples in their assigned treatment vessels.</li>
+<li>Set external Peltii equipment to the displayed targets.</li>
+<li>Press <strong>Start All</strong> to begin timing.</li>
+<li>Record actual temperature and moisture measurements.</li>
+<li>After treatment, rinse away salt and condition the fibers.</li>
+<li>Combine treated fibers using the mixing calculator.</li>
+<li>Test flexibility, strength, and durability.</li>
+</ol>
+
+<p>
+<strong>Note:</strong> A temperature setpoint is not a measured
+temperature. The browser cannot verify whether the sample
+has reached the target.
+</p>
+</section>
+
+<section>
+<h2>2. Increment Settings</h2>
+
+<div class="grid">
+
+<label>
+Salt increment (% by solution mass)
+<input id="saltStep" type="number"
+value="1" min="0.01" max="20" step="0.1">
+</label>
+
+<label>
+Water increment (grams)
+<input id="waterStep" type="number"
+value="100" min="1" max="100000" step="1">
+</label>
+
+<label>
+Temperature increment (°C)
+<input id="tempStep" type="number"
+value="5" min="0.1" max="100" step="0.5">
+</label>
+
+<label>
+Moisture increment (percentage points)
+<input id="moistureStep" type="number"
+value="5" min="0.1" max="100" step="0.5">
+</label>
+
+<label>
+Time increment (minutes)
+<input id="timeStep" type="number"
+value="5" min="0.1" max="1440" step="0.5">
+</label>
+
+</div>
+
+<p>
+Each module has independent controls. Use its + and − buttons
+to apply these increments.
+</p>
+</section>
+
+<section>
+<h2>3. Parallel Processing Modules</h2>
+
+<div id="modules" class="grid"></div>
+
+<div class="controls">
+<button id="startAll">Start All</button>
+<button id="pauseAll" class="secondary">Pause All</button>
+<button id="resetAll" class="danger">Reset All</button>
+</div>
+
+<p id="status" role="status" aria-live="polite"></p>
+</section>
+
+<section>
+<h2>4. Current Variable Matrix</h2>
+
+<div class="scroll">
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Salt %</th>
+<th>Water g</th>
+<th>Salt g</th>
+<th>Target °C</th>
+<th>Moisture %</th>
+<th>Time min</th>
+</tr>
+</thead>
+<tbody id="matrix"></tbody>
+</table>
+</div>
+
+<p>
+Salt mass is calculated from the requested percentage
+of the final saltwater solution.
+</p>
+</section>
+
+<section>
+<h2>5. Blackberry Fiber Mixing</h2>
+
+<p>
+Enter the percentage of dry blackberry fibers taken from
+each completed treatment module.
+</p>
+
+<div id="blendInputs" class="grid"></div>
+
+<label>
+Total dry fiber mass (grams)
+<input id="fiberMass" type="number"
+value="100" min="0.01" max="100000" step="1">
+</label>
+
+<button id="calculateBlend">Calculate Blend</button>
+
+<p id="blendResult" aria-live="polite"></p>
+<div id="blendDetails"></div>
+</section>
+
+<section>
+<h2>6. Experiment Log</h2>
+
+<label>
+Observation / measurement notes
+<input id="notes" type="text"
+placeholder="Actual temperature, fiber condition, observations">
+</label>
+
+<button id="logAll">Record All Modules</button>
+<button id="downloadCSV" class="secondary">
+Download CSV
+</button>
+<button id="clearLog" class="danger">Clear Log</button>
+
+<p id="logCount">0 records</p>
+</section>
+
+<section>
+<h2>7. Zero-Circle Calculation</h2>
+
+<p><strong>State vector:</strong></p>
+<pre>X = (S, W, T, M, t)</pre>
+
+<p>
+S = salt concentration<br>
+W = water mass<br>
+T = temperature target<br>
+M = measured or entered moisture<br>
+t = processing duration
+</p>
+
+<p><strong>Increment equation:</strong></p>
+<pre>X(next) = X(current) + increment</pre>
+
+<p><strong>Salt mass:</strong></p>
+<pre>
+salt_g = water_g × salt_percent
+         / (100 - salt_percent)
+</pre>
+
+<p><strong>Dry-fiber blend:</strong></p>
+<pre>
+fiber_i = total_fiber × blend_percent_i / 100
+</pre>
+
+<p>
+This is a discrete arithmetic model. It does not
+require circular geometry or trigonometry.
+</p>
+</section>
+
+<footer>
+<p>
+Experimental blackberry-only textile research interface.
+Processing water and salt are not intended as permanent
+reinforcement materials.
+</p>
+<p>
+Peltii reference:
+<a href="https://github.com/TomAgacci/peltii"
+target="_blank" rel="noopener noreferrer"
+style="color:#8acaff">
+TomAgacci / peltii
+</a>
+</p>
+</footer>
+
+</main>
+
+<script>
+"use strict";
+
+/*
+ BLACKBERRY ZERO-CIRCLE TEXTILE TIMER
+
+ Standalone JavaScript application.
+ No external libraries required.
+
+ This is a manual experimental timer.
+ It does not control physical hardware.
+*/
+
+// --------------------------------------------------
+// MODULE DATA
+// --------------------------------------------------
+
+const defaults = [
+  { id:"A", salt:0, water:1000, temp:20, moisture:0, time:30 },
+  { id:"B", salt:1, water:1000, temp:20, moisture:0, time:30 },
+  { id:"C", salt:3, water:1000, temp:40, moisture:0, time:30 },
+  { id:"D", salt:5, water:1000, temp:5, moisture:0, time:30 },
+  { id:"E", salt:3, water:1000, temp:-5, moisture:0, time:30 }
+];
+
+let modules = [];
+let records = [];
+
+function createModules() {
+  modules = defaults.map(d => ({
+    ...d,
+    remaining: d.time * 60,
+    running: false,
+    deadline: null,
+    completed: false
+  }));
+}
+
+// --------------------------------------------------
+// VALIDATION AND CALCULATIONS
+// --------------------------------------------------
+
+function clamp(n, min, max) {
+  return Math.min(max, Math.max(min, n));
+}
+
+function finiteNumber(value, fallback) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function readNumber(id, fallback, min, max) {
+  const el = document.getElementById(id);
+  const n = finiteNumber(el.value, fallback);
+  return clamp(n, min, max);
+}
+
+function round(n, places = 3) {
+  const factor = 10 ** places;
+  return Math.round((n + Number.EPSILON) * factor) / factor;
+}
+
+function saltMass(water, percent) {
+  if (percent <= 0) return 0;
+  if (percent >= 100) return null;
+  return water * percent / (100 - percent);
+}
+
+function formatTime(seconds) {
+  const s = Math.max(0, Math.ceil(seconds));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+
+  return [h, m, sec]
+    .map(n => String(n).padStart(2, "0"))
+    .join(":");
+}
+
+function moduleById(id) {
+  return modules.find(m => m.id === id);
+}
+
+function getStep(field) {
+  const settings = {
+    salt: ["saltStep", 1, 0.01, 20],
+    water: ["waterStep", 100, 1, 100000],
+    temp: ["tempStep", 5, 0.1, 100],
+    moisture: ["moistureStep", 5, 0.1, 100],
+    time: ["timeStep", 5, 0.1, 1440]
+  };
+
+  return readNumber(...settings[field]);
+}
+
+const limits = {
+  salt: [0, 20],
+  water: [1, 100000],
+  temp: [-40, 100],
+  moisture: [0, 100],
+  time: [0.1, 1440]
+};
+
+// --------------------------------------------------
+// MODULE INTERFACE
+// --------------------------------------------------
+
+function renderModules() {
+  const container = document.getElementById("modules");
+  container.replaceChildren();
+
+  modules.forEach(m => {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const heading = document.createElement("h3");
+    heading.textContent = "Module " + m.id;
+    card.appendChild(heading);
+
+    const timer = document.createElement("div");
+    timer.className = "timer";
+    timer.id = "timer-" + m.id;
+    timer.textContent = formatTime(m.remaining);
+    card.appendChild(timer);
+
+    const fields = [
+      ["salt", "Salt", "%"],
+      ["water", "Water", "g"],
+      ["temp", "Temperature target", "°C"],
+      ["moisture", "Moisture reading", "%"],
+      ["time", "Duration", "min"]
+    ];
+
+    fields.forEach(([field, label, unit]) => {
+      const row = document.createElement("div");
+      row.style.marginBottom = "10px";
+
+      const title = document.createElement("label");
+      title.textContent = label + " (" + unit + ")";
+
+      const input = document.createElement("input");
+      input.type = "number";
+      input.id = m.id + "-" + field;
+      input.value = m[field];
+      input.step = "any";
+
+      input.addEventListener("change", () => {
+        setField(m.id, field, input.value);
+      });
+
+      title.appendChild(input);
+      row.appendChild(title);
+
+      const minus = document.createElement("button");
+      minus.type = "button";
+      minus.textContent = "−";
+      minus.setAttribute("aria-label",
+        "Decrease " + label + " for module " + m.id);
+
+      minus.addEventListener("click", () => {
+        increment(m.id, field, -1);
+      });
+
+      const plus = document.createElement("button");
+      plus.type = "button";
+      plus.textContent = "+";
+      plus.setAttribute("aria-label",
+        "Increase " + label + " for module " + m.id);
+
+      plus.addEventListener("click", () => {
+        increment(m.id, field, 1);
+      });
+
+      row.append(minus, plus);
+      card.appendChild(row);
+    });
+
+    const saltInfo = document.createElement("p");
+    saltInfo.id = "salt-" + m.id;
+    card.appendChild(saltInfo);
+
+    const state = document.createElement("p");
+    state.id = "state-" + m.id;
+    card.appendChild(state);
+
+    const start = document.createElement("button");
+    start.textContent = "Start";
+    start.addEventListener("click", () => startModule(m.id));
+
+    const pause = document.createElement("button");
+    pause.textContent = "Pause";
+    pause.className = "secondary";
+    pause.addEventListener("click", () => pauseModule(m.id));
+
+    const reset = document.createElement("button");
+    reset.textContent = "Reset";
+    reset.className = "danger";
+    reset.addEventListener("click", () => resetModule(m.id));
+
+    const next = document.createElement("button");
+    next.textContent = "Next Increment";
+    next.className = "secondary";
+    next.addEventListener("click", () => {
+      advanceIncrement(m.id);
+    });
+
+    card.append(start, pause, reset, next);
+    container.appendChild(card);
+  });
+
+  updateDisplay();
+}
+
+// --------------------------------------------------
+// VARIABLE INCREMENTS
+// --------------------------------------------------
+
+function setField(id, field, value) {
+  const m = moduleById(id);
+  if (!m) return;
+
+  const [min, max] = limits[field];
+
+  m[field] = round(clamp(
+    finiteNumber(value, m[field]), min, max
+  ));
+
+  if (field === "time" && !m.running) {
+    m.remaining = m.time * 60;
+    m.completed = false;
+  }
+
+  updateDisplay();
+}
+
+function increment(id, field, direction) {
+  const m = moduleById(id);
+  if (!m) return;
+
+  const step = getStep(field);
+
+  setField(
+    id,
+    field,
+    m[field] + direction * step
+  );
+}
+
+function advanceIncrement(id) {
+  const m = moduleById(id);
+  if (!m) return;
+
+  if (m.running) pauseModule(id);
+
+  const next = m.time + getStep("time");
+  setField(id, "time", next);
+
+  setStatus(
+    "Module " + id + ": next duration increment prepared."
+  );
+}
+
+// --------------------------------------------------
+// TIMER ENGINE
+// --------------------------------------------------
+
+/*
+ Uses wall-clock deadlines instead of subtracting
+ one second per interval. This reduces timer drift
+ when the browser throttles background tabs.
+*/
+
+function startModule(id) {
+  const m = moduleById(id);
+  if (!m || m.running) return;
+
+  if (m.remaining <= 0) {
+    m.remaining = m.time * 60;
+  }
+
+  m.completed = false;
+  m.deadline = Date.now() + m.remaining * 1000;
+  m.running = true;
+
+  updateDisplay();
+}
+
+function pauseModule(id) {
+  const m = moduleById(id);
+  if (!m || !m.running) return;
+
+  m.remaining = Math.max(
+    0,
+    (m.deadline - Date.now()) / 1000
+  );
+
+  m.running = false;
+  m.deadline = null;
+
+  updateDisplay();
+}
+
+function resetModule(id) {
+  const m = moduleById(id);
+  if (!m) return;
+
+  m.running = false;
+  m.deadline = null;
+  m.remaining = m.time * 60;
+  m.completed = false;
+
+  updateDisplay();
+}
+
+function tick() {
+  const now = Date.now();
+
+  modules.forEach(m => {
+    if (!m.running) return;
+
+    m.remaining = Math.max(
+      0,
+      (m.deadline - now) / 1000
+    );
+
+    if (m.remaining <= 0) {
+      m.running = false;
+      m.deadline = null;
+      m.completed = true;
+
+      addRecord(m, "Timer completed");
+
+      setStatus(
+        "Module " + m.id +
+        " completed. Check the sample manually."
+      );
+    }
+  });
+
+  updateTimers();
+}
+
+function updateTimers() {
+  modules.forEach(m => {
+    const el = document.getElementById("timer-" + m.id);
+    const state = document.getElementById("state-" + m.id);
+
+    if (el) el.textContent = formatTime(m.remaining);
+
+    if (state) {
+      state.textContent = m.running
+        ? "RUNNING"
+        : m.completed
+          ? "COMPLETED"
+          : "PAUSED / READY";
+    }
+  });
+}
+
+function startAll() {
+  modules.forEach(m => startModule(m.id));
+  setStatus("Parallel timers started.");
+}
+
+function pauseAll() {
+  modules.forEach(m => pauseModule(m.id));
+  setStatus("All timers paused.");
+}
+
+function resetAll() {
+  modules.forEach(m => resetModule(m.id));
+  setStatus("All timers reset.");
+}
+
+// --------------------------------------------------
+// CALCULATED VARIABLE MATRIX
+// --------------------------------------------------
+
+function updateDisplay() {
+  modules.forEach(m => {
+    ["salt", "water", "temp", "moisture", "time"]
+      .forEach(field => {
+        const input = document.getElementById(
+          m.id + "-" + field
+        );
+
+        if (input && document.activeElement !== input) {
+          input.value = m[field];
+        }
+      });
+
+    const info = document.getElementById("salt-" + m.id);
+    if (info) {
+      info.textContent =
+        "Required NaCl: " +
+        round(saltMass(m.water, m.salt)) + " g";
+    }
+  });
+
+  updateTimers();
+  updateMatrix();
+}
+
+function updateMatrix() {
+  const body = document.getElementById("matrix");
+  body.replaceChildren();
+
+  modules.forEach(m => {
+    const row = document.createElement("tr");
+
+    const values = [
+      m.id,
+      m.salt,
+      m.water,
+      round(saltMass(m.water, m.salt)),
+      m.temp,
+      m.moisture,
+      m.time
+    ];
+
+    values.forEach(value => {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      row.appendChild(cell);
+    });
+
+    body.appendChild(row);
+  });
+}
+
+function setStatus(message) {
+  document.getElementById("status").textContent = message;
+}
+
+// --------------------------------------------------
+// FIBER BLENDING
+// --------------------------------------------------
+
+function renderBlendInputs() {
+  const container = document.getElementById("blendInputs");
+  container.replaceChildren();
+
+  const defaults = [20, 20, 20, 20, 20];
+
+  modules.forEach((m, index) => {
+    const label = document.createElement("label");
+    label.textContent = "Module " + m.id + " fiber (%)";
+
+    const input = document.createElement("input");
+    input.id = "blend-" + m.id;
+    input.type = "number";
+    input.min = "0";
+    input.max = "100";
+    input.step = "1";
+    input.value = defaults[index];
+
+    label.appendChild(input);
+    container.appendChild(label);
+  });
+}
+
+function calculateBlend() {
+  const percentages = modules.map(m =>
+    readNumber("blend-" + m.id, 0, 0, 100)
+  );
+
+  const totalPercent = percentages.reduce(
+    (sum, n) => sum + n, 0
+  );
+
+  const result = document.getElementById("blendResult");
+  const details = document.getElementById("blendDetails");
+
+  details.replaceChildren();
+
+  if (Math.abs(totalPercent - 100) > 0.000001) {
+    result.textContent =
+      "Blend must total 100%. Current total: " +
+      round(totalPercent) + "%";
+    return;
+  }
+
+  const mass = readNumber(
+    "fiberMass", 100, 0.01, 100000
+  );
+
+  result.textContent =
+    "Total dry blackberry fiber: " + mass + " g";
+
+  const list = document.createElement("ul");
+
+  modules.forEach((m, i) => {
+    const amount = mass * percentages[i] / 100;
+
+    const item = document.createElement("li");
+    item.textContent =
+      "Module " + m.id + ": " +
+      round(amount) + " g (" +
+      percentages[i] + "%)";
+
+    list.appendChild(item);
+  });
+
+  details.appendChild(list);
+}
+
+// --------------------------------------------------
+// EXPERIMENT LOG
+// --------------------------------------------------
+
+function addRecord(m, event) {
+  const notes = document.getElementById("notes").value;
+
+  records.push({
+    timestamp: new Date().toISOString(),
+    event,
+    module: m.id,
+    salt_percent: m.salt,
+    water_g: m.water,
+    salt_g: round(saltMass(m.water, m.salt)),
+    target_temp_C: m.temp,
+    moisture_percent: m.moisture,
+    duration_minutes: m.time,
+    remaining_seconds: round(m.remaining),
+    notes
+  });
+
+  document.getElementById("logCount").textContent =
+    records.length + " records";
+}
+
+function recordAll() {
+  modules.forEach(m => addRecord(m, "Manual observation"));
+  setStatus("Five module observations recorded.");
+}
+
+function csvEscape(value) {
+  const text = String(value ?? "");
+  return '"' + text.replace(/"/g, '""') + '"';
+}
+
+function downloadCSV() {
+  if (records.length === 0) {
+    setStatus("No records to download.");
+    return;
+  }
+
+  const headers = Object.keys(records[0]);
+
+  const rows = [
+    headers.map(csvEscape).join(","),
+    ...records.map(record =>
+      headers.map(key => csvEscape(record[key])).join(",")
+    )
+  ];
+
+  const csv = rows.join("\r\n");
+
+  const blob = new Blob([csv], {
+    type: "text/csv;charset=utf-8"
+  });
+
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "blackberry_experiment_log.csv";
+
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function clearLog() {
+  records = [];
+  document.getElementById("logCount").textContent =
+    "0 records";
+
+  setStatus("Experiment log cleared.");
+}
+
+// --------------------------------------------------
+// BUTTON EVENTS
+// --------------------------------------------------
+
+document.getElementById("startAll")
+  .addEventListener("click", startAll);
+
+document.getElementById("pauseAll")
+  .addEventListener("click", pauseAll);
+
+document.getElementById("resetAll")
+  .addEventListener("click", resetAll);
+
+document.getElementById("calculateBlend")
+  .addEventListener("click", calculateBlend);
+
+document.getElementById("logAll")
+  .addEventListener("click", recordAll);
+
+document.getElementById("downloadCSV")
+  .addEventListener("click", downloadCSV);
+
+document.getElementById("clearLog")
+  .addEventListener("click", clearLog);
+
+// --------------------------------------------------
+// INITIALIZATION
+// --------------------------------------------------
+
+createModules();
+renderModules();
+renderBlendInputs();
+calculateBlend();
+
+setInterval(tick, 250);
+
+setStatus("Ready. Configure modules and press Start.");
+
+</script>
+
+</body>
+</html>
